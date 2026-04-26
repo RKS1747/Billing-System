@@ -1,0 +1,605 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+  .summary-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+
+  .stat-label {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-size: 22px;
+    font-weight: 800;
+  }
+
+  .sales-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .sales-count {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .sales-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .sale-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .sale-card.expanded {
+    padding-bottom: 16px;
+  }
+
+  .sale-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    cursor: pointer;
+  }
+
+  .sale-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .sale-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #e6f1ec;
+    display: grid;
+    place-items: center;
+    color: var(--green);
+    font-size: 20px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .invoice {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+
+  .sale-time {
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .sale-right {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-shrink: 0;
+    margin-left: auto;
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  .sale-toggle-btn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    padding: 0;
+  }
+
+  .chevron {
+    color: #64748b;
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .sale-details {
+    margin-top: 18px;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+
+  .sale-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .meta-box {
+    background: #f8fafc;
+    border: 1px solid #e5edf5;
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+
+  .meta-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .meta-value {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    word-break: break-word;
+  }
+
+  .status-badge {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .status-badge.paid {
+    background: #e8f7ee;
+    color: #15803d;
+  }
+
+  .status-badge.pending {
+    background: #fff7ed;
+    color: #c2410c;
+  }
+
+  .items-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .items-table th {
+    text-align: left;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 0;
+    border-bottom: 1px solid #edf1f5;
+  }
+
+  .items-table td {
+    padding: 12px 0;
+    border-bottom: 1px solid #edf1f5;
+    font-size: 15px;
+    color: #0f172a;
+  }
+
+  .items-table th:nth-child(2),
+  .items-table td:nth-child(2),
+  .items-table th:nth-child(3),
+  .items-table td:nth-child(3),
+  .items-table th:nth-child(4),
+  .items-table td:nth-child(4) {
+    text-align: right;
+  }
+
+  .bill-summary {
+    width: 100%;
+    max-width: 360px;
+    margin-top: 16px;
+    margin-left: auto;
+    padding-top: 8px;
+  }
+
+  .bill-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    color: #475569;
+    gap: 16px;
+  }
+
+  .bill-line strong {
+    color: #0f172a;
+  }
+
+  .grand-total {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 4px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+
+  .grand-total strong {
+    font-size: 18px;
+    color: #059669;
+  }
+
+  .detail-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  .action-btn {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .action-btn.primary {
+    background: var(--sidebar);
+    border-color: var(--sidebar);
+    color: #fff;
+  }
+
+  .action-btn.soft {
+    background: var(--soft);
+  }
+
+  .hidden {
+    display: none;
+  }
+
+  .empty-search {
+    display: none;
+    background: var(--card);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 22px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .empty-state {
+    background: var(--card);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 22px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  @media (max-width: 1100px) {
+    .sale-meta-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 980px) {
+    .sale-meta-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 900px) {
+    .app {
+      grid-template-columns: 1fr;
+    }
+
+    .main {
+      padding: 20px;
+    }
+
+    .sale-summary {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .sale-right {
+      justify-content: space-between;
+      width: 100%;
+      margin-left: 0;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .summary-cards {
+      grid-template-columns: 1fr;
+    }
+
+    .sale-meta-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .sale-right {
+      gap: 10px;
+      flex-wrap: wrap;
+      text-align: left;
+    }
+
+    .amount {
+      min-width: auto;
+    }
+  }
+</style>
+
+<div class="page-title">
+  <h2>Sales History</h2>
+  <p>View all recorded transactions and invoice details</p>
+</div>
+
+<section class="summary-cards">
+  <div class="stat-card">
+    <div class="stat-label">Total Revenue</div>
+    <div class="stat-value">NRS {{ total_revenue|floatformat:2 }}</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Total Bills</div>
+    <div class="stat-value">{{ total_bills }}</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Bills Paid</div>
+    <div class="stat-value">{{ paid_bills_count }}</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Bills Pending</div>
+    <div class="stat-value">{{ pending_bills_count }}</div>
+  </div>
+</section>
+
+<div class="sales-toolbar">
+  <div class="search-bar" style="margin-bottom: 0; flex: 1;">
+    <span>🔍</span>
+    <input id="sales-search" type="text" placeholder="Search by invoice, customer, or payment method..." />
+  </div>
+
+  <!-- MONTH FILTER -->
+  <div class="filter-select">
+    <select id="month-filter" class="action-btn">
+      <option value="">All Months</option>
+      <option value="1">January</option>
+      <option value="2">February</option>
+      <option value="3">March</option>
+      <option value="4">April</option>
+      <option value="5">May</option>
+      <option value="6">June</option>
+      <option value="7">July</option>
+      <option value="8">August</option>
+      <option value="9">September</option>
+      <option value="10">October</option>
+      <option value="11">November</option>
+      <option value="12">December</option>
+    </select>
+  </div>
+</div>
+
+{% if sales %}
+<section class="sales-list" id="sales-list">
+  {% for sale in sales %}
+  <div class="sale-card sale-search-item"
+       id="sale-{{ sale.id }}"
+       data-invoice="{{ sale.invoice_number|default:'-' }}"
+       data-payment="{{ sale.payment_method|default:'-' }}"
+       data-customer="{{ sale.customer_name|default:'Walk-in Customer' }}"
+       data-month="{{ sale.created_at|date:'n' }}">
+    <div class="sale-summary" onclick="toggleSale('sale-{{ sale.id }}')">
+  <div class="sale-left">
+    <div class="sale-icon">💵</div>
+
+    <div>
+      <div class="invoice">{{ sale.invoice_number|default:"-" }}</div>
+      <div class="sale-time">{{ sale.created_at|date:"M j, Y, g:i A" }}</div>
+    </div>
+  </div>
+
+  <div class="sale-right">
+    <span class="badge">{{ sale.payment_method|default:"Cash" }}</span>
+    <div class="amount">NRS {{ sale.total|default:0|floatformat:2 }}</div>
+
+    <button class="sale-toggle-btn" type="button" aria-label="Toggle invoice details">
+      <span class="chevron">⌄</span>
+    </button>
+  </div>
+</div>
+
+    <div class="sale-details hidden">
+      <div class="sale-meta-grid">
+        <div class="meta-box">
+          <div class="meta-label">Customer</div>
+          <div class="meta-value">{{ sale.customer_name|default:"Walk-in Customer" }}</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">Phone</div>
+          <div class="meta-value">{{ sale.customer_phone|default:"-" }}</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">Address</div>
+          <div class="meta-value">{{ sale.customer_address|default:"-" }}</div>
+        </div>
+      </div>
+
+      <table class="items-table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Price</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in sale.items.all %}
+          <tr>
+            <td>
+              {{ item.product_name }}
+              {% if item.variant_label %}
+                ({{ item.variant_label }})
+              {% endif %}
+            </td>
+            <td>{{ item.qty }}</td>
+            <td>NRS {{ item.price|floatformat:2 }}</td>
+            <td>NRS {{ item.line_total|floatformat:2 }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="4" style="text-align: center; color: #64748b;">No items found for this sale.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="bill-summary">
+        <div class="bill-line"><span>Subtotal</span><strong>NRS {{ sale.subtotal|default:0|floatformat:2 }}</strong></div>
+        <div class="bill-line"><span>Discount</span><strong>NRS {{ sale.discount|default:0|floatformat:2 }}</strong></div>
+        <div class="bill-line"><span>Tax</span><strong>NRS {{ sale.tax|default:0|floatformat:2 }}</strong></div>
+        <div class="bill-line"><span>Paid Amount</span><strong>NRS {{ sale.amount_paid|default:0|floatformat:2 }}</strong></div>
+        <div class="bill-line"><span>Due Amount</span><strong>NRS {{ sale.due|default:0|floatformat:2 }}</strong></div>
+        <div class="bill-line grand-total"><span>Grand Total</span><strong>NRS {{ sale.total|default:0|floatformat:2 }}</strong></div>
+      </div>
+
+      <div class="detail-actions">
+        <a href="{% url 'invoice_view' sale.id %}" class="action-btn soft">View Invoice</a>
+        <a href="{% url 'invoice_view' sale.id %}" target="_blank" class="action-btn primary">Print Receipt</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+
+<div class="empty-search" id="empty-search">
+  No matching sales found.
+</div>
+{% else %}
+<div class="empty-state">
+  No sales history found yet.
+</div>
+{% endif %}
+
+<script>
+  function toggleSale(id) {
+    const currentCard = document.getElementById(id);
+    const currentDetails = currentCard.querySelector(".sale-details");
+    const currentChevron = currentCard.querySelector(".chevron");
+    const isHidden = currentDetails.classList.contains("hidden");
+
+    document.querySelectorAll(".sale-search-item").forEach(card => {
+      const details = card.querySelector(".sale-details");
+      const chevron = card.querySelector(".chevron");
+
+      details.classList.add("hidden");
+      card.classList.remove("expanded");
+      chevron.textContent = "⌄";
+    });
+
+    if (isHidden) {
+      currentDetails.classList.remove("hidden");
+      currentCard.classList.add("expanded");
+      currentChevron.textContent = "⌃";
+    }
+  }
+
+  function updateSalesCount() {
+    const visibleSales = Array.from(document.querySelectorAll(".sale-search-item"))
+      .filter(card => card.style.display !== "none").length;
+
+    const countText = document.getElementById("sales-count-text");
+    if (countText) {
+      countText.textContent = `${visibleSales} transaction(s)`;
+    }
+
+    const emptySearch = document.getElementById("empty-search");
+    if (emptySearch) {
+      emptySearch.style.display = visibleSales === 0 ? "block" : "none";
+    }
+  }
+
+  const salesSearch = document.getElementById("sales-search");
+  if (salesSearch) {
+    salesSearch.addEventListener("input", function () {
+      const value = this.value.toLowerCase().trim();
+
+      document.querySelectorAll(".sale-search-item").forEach(card => {
+        const invoice = (card.dataset.invoice || "").toLowerCase();
+        const payment = (card.dataset.payment || "").toLowerCase();
+        const customer = (card.dataset.customer || "").toLowerCase();
+
+        const match = `${invoice} ${payment} ${customer}`.includes(value);
+        card.style.display = match ? "" : "none";
+      });
+
+      updateSalesCount();
+    });
+  }
+
+  updateSalesCount();
+</script>
+<script>
+function filterSales() {
+  const searchValue = document.getElementById("sales-search").value.toLowerCase().trim();
+  const monthValue = document.getElementById("month-filter").value;
+
+  document.querySelectorAll(".sale-search-item").forEach(card => {
+    const invoice = (card.dataset.invoice || "").toLowerCase();
+    const payment = (card.dataset.payment || "").toLowerCase();
+    const customer = (card.dataset.customer || "").toLowerCase();
+
+    const month = card.dataset.month;
+
+    const matchesSearch =
+      `${invoice} ${payment} ${customer}`.includes(searchValue);
+
+    const matchesMonth =
+      !monthValue || parseInt(month) === parseInt(monthValue);
+
+    card.style.display = (matchesSearch && matchesMonth) ? "" : "none";
+  });
+
+  updateSalesCount();
+}
+
+// EVENTS
+document.getElementById("sales-search")?.addEventListener("input", filterSales);
+document.getElementById("month-filter")?.addEventListener("change", filterSales);
+
+// INIT
+updateSalesCount();
+</script>
+{% endblock %}

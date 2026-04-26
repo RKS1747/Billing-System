@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+.dashboard { display: flex; flex-direction: column; gap: 20px; }
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.filter-box {
+  background: var(--card);
+  padding: 15px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+}
+
+.card {
+  background: var(--card);
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+canvas { max-height: 250px; }
+
+.btn {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #ddd;
+  cursor: pointer;
+}
+</style>
+
+<div class="dashboard">
+
+<!-- HEADER -->
+<div class="header">
+  <h2>📊 Reports Dashboard</h2>
+  <button class="btn" onclick="window.print()">🧾 Print</button>
+</div>
+
+<!-- FILTER -->
+<form method="GET" class="filter-box" id="filterForm">
+  <!-- ✅ FIXED DATE FORMAT -->
+  <input type="date" name="from" value="{{ from|date:'Y-m-d' }}">
+  <input type="date" name="to" value="{{ to|date:'Y-m-d' }}">
+
+  <button class="btn">Filter</button>
+
+  <button type="button" class="btn" onclick="quick(0)">Today</button>
+  <button type="button" class="btn" onclick="quick(7)">7 Days</button>
+  <button type="button" class="btn" onclick="quick(30)">30 Days</button>
+</form>
+
+<!-- CARDS -->
+<div class="cards">
+  <div class="card">
+    <h4>Revenue</h4>
+    <h2>NRS {{ total_revenue|floatformat:2 }}</h2>
+  </div>
+
+  <div class="card">
+    <h4>Total Bills</h4>
+    <h2>{{ total_bills }}</h2>
+  </div>
+
+  <div class="card">
+    <h4>Paid</h4>
+    <h2>{{ paid_bills_count }}</h2>
+  </div>
+
+  <div class="card">
+    <h4>Pending</h4>
+    <h2>NRS {{ pending_balance|floatformat:2 }}</h2>
+  </div>
+</div>
+
+<!-- CHARTS -->
+<div class="grid">
+  <div class="card">
+    <h3>Revenue Trend</h3>
+    <canvas id="revenueChart"></canvas>
+  </div>
+
+  <div class="card">
+    <h3>Payment Methods</h3>
+    <canvas id="paymentChart"></canvas>
+  </div>
+</div>
+
+<!-- TABLES -->
+<div class="grid">
+  <div class="card">
+    <h3>Payment Breakdown</h3>
+
+    {% if by_method %}
+    <table>
+      {% for m in by_method %}
+      <tr>
+        <td>{{ m.payment_method }}</td>
+        <td>{{ m.count }}</td>
+        <td>NRS {{ m.total|floatformat:2 }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <p>No data available</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3>Top Products</h3>
+
+    {% if top_items %}
+    <table>
+      {% for i in top_items %}
+      <tr>
+        <td>{{ i.product_name }}</td>
+        <td>{{ i.qty }}</td>
+        <td>NRS {{ i.revenue|floatformat:2 }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <p>No items found</p>
+    {% endif %}
+  </div>
+</div>
+
+</div>
+
+<script>
+// ✅ QUICK FILTER (now submits form)
+function quick(days) {
+  let end = new Date();
+  let start = new Date();
+
+  if (days > 0) {
+    start.setDate(end.getDate() - days + 1);
+  }
+
+  document.querySelector('[name=from]').value = start.toISOString().slice(0,10);
+  document.querySelector('[name=to]').value = end.toISOString().slice(0,10);
+
+  document.getElementById("filterForm").submit(); // 🔥 important
+}
+
+// ✅ SAFE PAYMENT CHART
+const payLabels = [
+  {% for m in by_method %}
+    "{{ m.payment_method }}"{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+
+const payData = [
+  {% for m in by_method %}
+    {{ m.total }}{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+
+if (payLabels.length > 0) {
+  new Chart(document.getElementById('paymentChart'), {
+    type: 'doughnut',
+    data: {
+      labels: payLabels,
+      datasets: [{ data: payData }]
+    }
+  });
+}
+
+// ✅ SAFE REVENUE CHART
+const revLabels = [
+  {% for d in daily_sales %}
+    "{{ d.date|date:'Y-m-d' }}"{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+
+const revData = [
+  {% for d in daily_sales %}
+    {{ d.total }}{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+
+if (revLabels.length > 0) {
+  new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: {
+      labels: revLabels,
+      datasets: [{
+        label: 'Revenue',
+        data: revData
+      }]
+    }
+  });
+}
+</script>
+
+{% endblock %}

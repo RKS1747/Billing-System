@@ -1,0 +1,267 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+  .summary-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .stat-label {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+
+  .stat-value {
+    font-size: 24px;
+    font-weight: 800;
+  }
+
+  .bill-id {
+    font-weight: 800;
+    color: #111827;
+  }
+
+  .customer-sub,
+  .date-sub {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 4px;
+  }
+
+  .status {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .status.pending {
+    background: var(--orange-soft);
+    color: #b45309;
+  }
+
+  .status.hold {
+    background: #eef2ff;
+    color: #4f46e5;
+  }
+
+  .items-count {
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .action-btn {
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .action-btn.primary {
+    background: var(--sidebar);
+    border-color: var(--sidebar);
+    color: #fff;
+  }
+
+  .action-btn.soft {
+    background: var(--soft);
+  }
+
+  @media (max-width: 1100px) {
+    .summary-cards {
+      grid-template-columns: 1fr;
+    }
+
+    .toolbar {
+      grid-template-columns: 1fr;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      min-width: 1000px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .app {
+      grid-template-columns: 1fr;
+    }
+
+    .main {
+      padding: 20px;
+    }
+
+    .topbar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .new-btn {
+      align-self: flex-start;
+    }
+  }
+</style>
+
+<div class="topbar">
+  <div class="page-title">
+    <h2>Pending Bills</h2>
+    <p>Store incomplete bills and resume them later</p>
+  </div>
+</div>
+
+<section class="summary-cards">
+  <div class="stat-card">
+    <div class="stat-label">Pending Bills</div>
+    <div class="stat-value">{{ pending_bills_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Collected Amount</div>
+    <div class="stat-value">NRS {{ collected_amount|floatformat:2 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">On Hold Amount</div>
+    <div class="stat-value">NRS {{ on_hold_amount|floatformat:2 }}</div>
+  </div>
+</section>
+
+<div class="toolbar">
+  <div class="search-bar">
+    <span>🔍</span>
+    <input id="bill-search" type="text" placeholder="Search by bill no, customer, or phone..." />
+  </div>
+  <form method="GET" class="filter-select">
+    <select name="month" onchange="this.form.submit()">
+      <option value="" {% if not selected_month %}selected{% endif %}>All Months</option>
+      <option value="1" {% if selected_month == "1" %}selected{% endif %}>January</option>
+      <option value="2" {% if selected_month == "2" %}selected{% endif %}>February</option>
+      <option value="3" {% if selected_month == "3" %}selected{% endif %}>March</option>
+      <option value="4" {% if selected_month == "4" %}selected{% endif %}>April</option>
+      <option value="5" {% if selected_month == "5" %}selected{% endif %}>May</option>
+      <option value="6" {% if selected_month == "6" %}selected{% endif %}>June</option>
+      <option value="7" {% if selected_month == "7" %}selected{% endif %}>July</option>
+      <option value="8" {% if selected_month == "8" %}selected{% endif %}>August</option>
+      <option value="9" {% if selected_month == "9" %}selected{% endif %}>September</option>
+      <option value="10" {% if selected_month == "10" %}selected{% endif %}>October</option>
+      <option value="11" {% if selected_month == "11" %}selected{% endif %}>November</option>
+      <option value="12" {% if selected_month == "12" %}selected{% endif %}>December</option>
+    </select>
+  </form>
+</div>
+
+<section class="table-card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr class="pending-row" data-bill="{{ bill.invoice_number }}" data-customer="{{ bill.customer_name }}"
+          data-phone="{{ bill.customer_phone }}" data-month="{{ bill.created_at|date:'n' }}" <th>Bill No</th>
+          <th>Customer</th>
+          <th>Saved On</th>
+          <th>Items</th>
+          <th>Total</th>
+          <th>Paid</th>
+          <th style="text-align:right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="pending-bills-table">
+        {% for bill in pending_bills %}
+        <tr class="pending-row" data-bill="{{ bill.invoice_number }}" data-customer="{{ bill.customer_name }}"
+          data-phone="{{ bill.customer_phone }}" data-status="Pending">
+          <td>
+            <span class="bill-id">{{ bill.invoice_number }}</span>
+          </td>
+          <td>
+            {{ bill.customer_name }}
+            <span class="customer-sub">
+              {{ bill.customer_phone|default:"-" }}
+            </span>
+          </td>
+          <td>
+            {{ bill.created_at|date:"n/j/Y, g:i A" }}
+            <span class="date-sub">{{ bill.created_at|timesince }} ago</span>
+          </td>
+          <td>
+            <span class="items-count">{{ bill.items_count }} item{{ bill.items_count|pluralize }}</span>
+          </td>
+
+          <td class="amount">NRS {{ bill.total|floatformat:2 }}</td>
+          <td class="amount">
+            NRS {{ bill.amount_paid|default:0|floatformat:2 }}
+          </td>
+          <td>
+            <div class="actions">
+              <!-- Resume (for pending bills) -->
+              <a href="{% url 'resume_pending_bill' bill.id %}" class="action-btn primary">
+                Resume
+              </a>
+
+              <!-- View Invoice -->
+              <a href="{% url 'invoice_view' bill.id %}" class="action-btn soft">
+                View
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" style="text-align:center; padding:24px; color:var(--muted);">
+            No pending bills found.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+  const searchInput = document.getElementById("bill-search");
+  const monthFilter = document.getElementById("month-filter");
+
+  function filterBills() {
+    const searchValue = searchInput.value.toLowerCase().trim();
+    const filterValue = monthFilter.value;
+
+    document.querySelectorAll(".pending-row").forEach(row => {
+
+      const bill = (row.dataset.bill || "").toLowerCase();
+      const customer = (row.dataset.customer || "").toLowerCase();
+      const phone = (row.dataset.phone || "").toLowerCase();
+
+      const matchesSearch = `${bill} ${customer} ${phone}`.includes(searchValue);
+
+      const rowMonth = parseInt(row.dataset.month); // ✅ FIX
+      const selectedMonth = parseInt(filterValue);   // ✅ FIX
+
+      const matchesMonth = !filterValue || rowMonth === selectedMonth;
+
+      row.style.display = (matchesSearch && matchesMonth) ? "" : "none";
+    });
+  }
+
+  if (searchInput) searchInput.addEventListener("input", filterBills);
+  if (monthFilter) monthFilter.addEventListener("change", filterBills);
+</script>
+{% endblock %}

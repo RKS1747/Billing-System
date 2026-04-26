@@ -1,0 +1,314 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+  .invoice-page {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .invoice-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 24px;
+  }
+
+  .invoice-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .invoice-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .action-btn {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .action-btn.primary {
+    background: var(--sidebar);
+    border-color: var(--sidebar);
+    color: #fff;
+  }
+
+  .invoice-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 22px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .invoice-title h2 {
+    margin: 0 0 6px 0;
+  }
+
+  .invoice-sub {
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .invoice-number {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: right;
+  }
+
+  .invoice-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .info-box {
+    background: #f8fafc;
+    border: 1px solid #e5edf5;
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+
+  .info-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .info-value {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    word-break: break-word;
+  }
+
+  .items-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+  }
+
+  .items-table th {
+    text-align: left;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 0;
+    border-bottom: 1px solid #edf1f5;
+  }
+
+  .items-table td {
+    padding: 12px 0;
+    border-bottom: 1px solid #edf1f5;
+    font-size: 15px;
+    color: #0f172a;
+  }
+
+  .items-table th:nth-child(2),
+  .items-table td:nth-child(2),
+  .items-table th:nth-child(3),
+  .items-table td:nth-child(3),
+  .items-table th:nth-child(4),
+  .items-table td:nth-child(4) {
+    text-align: right;
+  }
+
+  .invoice-summary {
+    width: 100%;
+    max-width: 360px;
+    margin-left: auto;
+    margin-top: 18px;
+  }
+
+  .summary-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 6px 0;
+    color: #475569;
+  }
+
+  .summary-line strong {
+    color: #0f172a;
+  }
+
+  .summary-line.total {
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  .summary-line.total strong {
+    color: #059669;
+    font-size: 18px;
+  }
+
+  .status-badge {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .status-badge.paid {
+    background: #e8f7ee;
+    color: #15803d;
+  }
+
+  .status-badge.pending {
+    background: #fff7ed;
+    color: #c2410c;
+  }
+
+  @media (max-width: 900px) {
+    .invoice-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .invoice-header {
+      flex-direction: column;
+    }
+
+    .invoice-number {
+      text-align: left;
+    }
+  }
+
+  @media print {
+    .topbar,
+    .sidebar,
+    .invoice-topbar,
+    .page-title {
+      display: none !important;
+    }
+
+    .main {
+      padding: 0 !important;
+    }
+
+    .invoice-page {
+      max-width: 100%;
+      margin: 0;
+    }
+
+    .invoice-card {
+      border: none;
+      box-shadow: none;
+      padding: 0;
+    }
+  }
+</style>
+
+<div class="invoice-page">
+  <div class="invoice-topbar">
+    <div class="page-title" style="margin-bottom: 0;">
+      <h2>Invoice</h2>
+      <p>Single sale receipt view</p>
+    </div>
+
+    <div class="invoice-actions">
+      <a href="{% url 'sales_history' %}" class="action-btn">Back</a>
+      <button type="button" class="action-btn primary" onclick="window.print()">Print Receipt</button>
+    </div>
+  </div>
+
+  <div class="invoice-card">
+    <div class="invoice-header">
+      <div class="invoice-title">
+        <h2>Invoice Receipt</h2>
+        <div class="invoice-sub">{{ sale.created_at|date:"M j, Y, g:i A" }}</div>
+      </div>
+
+      <div>
+        <div class="invoice-number">{{ sale.invoice_number }}</div>
+        <div style="margin-top: 8px;">
+          <span class="status-badge {% if sale.status == 'Pending' %}pending{% else %}paid{% endif %}">
+            {{ sale.status|default:"Paid" }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <table class="items-table">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Qty</th>
+          <th>Price</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in sale.items.all %}
+        <tr>
+          <td>
+            {{ item.product_name }}
+            {% if item.variant_label %}
+              ({{ item.variant_label }})
+            {% endif %}
+          </td>
+          <td>{{ item.qty }}</td>
+          <td>NRS {{ item.price|floatformat:2 }}</td>
+          <td>NRS {{ item.line_total|floatformat:2 }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="4" style="text-align:center; color:#64748b;">No items found for this invoice.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="invoice-summary">
+      <div class="summary-line">
+        <span>Subtotal</span>
+        <strong>NRS {{ sale.subtotal|default:0|floatformat:2 }}</strong>
+      </div>
+      <div class="summary-line">
+        <span>Discount</span>
+        <strong>NRS {{ sale.discount|default:0|floatformat:2 }}</strong>
+      </div>
+      <div class="summary-line">
+        <span>Tax</span>
+        <strong>NRS {{ sale.tax|default:0|floatformat:2 }}</strong>
+      </div>
+      <div class="summary-line">
+        <span>Paid Amount</span>
+        <strong>NRS {{ sale.amount_paid|default:0|floatformat:2 }}</strong>
+      </div>
+      <div class="summary-line">
+        <span>Due Amount</span>
+        <strong>NRS {{ sale.due|default:0|floatformat:2 }}</strong>
+      </div>
+      <div class="summary-line total">
+        <span>Grand Total</span>
+        <strong>NRS {{ sale.total|default:0|floatformat:2 }}</strong>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <title>POS System</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <style>
+    .app {
+      display: flex;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 220px;
+      height: 100vh;
+      transition: 0.3s;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .sidebar.collapsed {
+      width: 70px;
+    }
+
+    .sidebar.collapsed .text,
+    .sidebar.collapsed .brand-text {
+      display: none;
+    }
+
+    .sidebar.collapsed .nav a {
+      justify-content: center;
+    }
+
+    .nav a.active {
+      background: #0d7551;
+      color: #fff;
+      border-radius: 10px;
+    }
+
+    .nav a.active .icon {
+      color: #fff;
+    }
+
+    .toggle-btn {
+      position: fixed;
+      top: 12px;
+      left: 10px;
+      z-index: 1000;
+      background: #fff;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+
+    .brand {
+      margin-top: 55px;
+    }
+
+    .main-content {
+      margin-left: 220px;
+      flex: 1;
+      padding: 20px;
+      transition: 0.3s;
+      min-height: 100vh;
+    }
+
+    .sidebar.collapsed~.main-content {
+      margin-left: 70px;
+    }
+    @media (max-width: 768px) {
+    .sidebar {
+      transform: translateX(-100%);
+      width: 220px;
+    }
+
+    .sidebar.mobile-open {
+      transform: translateX(0);
+    }
+
+    .sidebar.collapsed {
+      width: 220px;
+    }
+
+    .sidebar.collapsed .text,
+    .sidebar.collapsed .brand-text {
+      display: block;
+    }
+
+    .sidebar.collapsed .nav a {
+      justify-content: flex-start;
+    }
+
+    .main-content,
+    .sidebar.collapsed ~ .main-content {
+      margin-left: 0;
+      width: 100%;
+      padding: 70px 15px 15px;
+    }
+  }
+  </style>
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <button class="toggle-btn" onclick="toggleSidebar()">☰</button>
+    <aside class="sidebar" id="sidebar">
+
+      <div class="brand">
+        <div class="brand-icon">🛒</div>
+        <div class="brand-text">
+          <h1>MartPOS</h1>
+          <span>Billing System</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <a href="{% url 'dashboard' %}"
+          class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+          <span class="icon">⌘</span><span class="text"> Dashboard</span>
+        </a>
+
+        <a href="{% url 'pos_billing' %}"
+          class="{% if request.resolver_match.url_name == 'pos_billing' %}active{% endif %}">
+          <span class="icon">🛒</span><span class="text"> Billing / POS</span>
+        </a>
+
+        <a href="{% url 'products' %}" class="{% if request.resolver_match.url_name == 'products' %}active{% endif %}">
+          <span class="icon">📦</span><span class="text"> Products</span>
+        </a>
+
+        <a href="{% url 'sales_history' %}"
+          class="{% if request.resolver_match.url_name == 'sales_history' %}active{% endif %}">
+          <span class="icon">💵</span><span class="text"> Sales History</span>
+        </a>
+
+        <a href="{% url 'pending' %}" class="{% if request.resolver_match.url_name == 'pending' %}active{% endif %}">
+          <span class="icon">🧾</span><span class="text"> Pending Bills</span>
+        </a>
+
+        <a href="{% url 'report' %}" class="{% if request.resolver_match.url_name == 'report' %}active{% endif %}">
+          <span class="icon">📊</span><span class="text"> Reports</span>
+        </a>
+      </nav>
+    </aside>
+    <div id="overlay" onclick="closeSidebar()"></div>
+    <main class="main-content" id="main">
+      {% block content %}
+      {% endblock %}
+    </main>
+
+  </div>
+  <script>
+  const sidebar = document.getElementById("sidebar");
+  const overlay = document.getElementById("overlay");
+
+  function toggleSidebar() {
+    if (window.innerWidth <= 768) {
+      sidebar.classList.toggle("mobile-open");
+      overlay.classList.toggle("active");
+    } else {
+      sidebar.classList.toggle("collapsed");
+
+      if (sidebar.classList.contains("collapsed")) {
+        localStorage.setItem("sidebarState", "collapsed");
+      } else {
+        localStorage.setItem("sidebarState", "expanded");
+      }
+    }
+  }
+
+  function closeSidebar() {
+    sidebar.classList.remove("mobile-open");
+    overlay.classList.remove("active");
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    if (window.innerWidth > 768) {
+      const savedState = localStorage.getItem("sidebarState");
+      if (savedState === "collapsed") {
+        sidebar.classList.add("collapsed");
+      }
+    }
+  });
+
+  window.addEventListener("resize", function () {
+    if (window.innerWidth > 768) {
+      sidebar.classList.remove("mobile-open");
+      overlay.classList.remove("active");
+    }
+  });
+</script>
+</body>
+
+</html>

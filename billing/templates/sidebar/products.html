@@ -1,0 +1,700 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+  .name {
+    font-weight: 700;
+    color: #111827;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 16px;
+  }
+
+  .action-edit,
+  .action-delete {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+  }
+
+  .action-delete {
+    color: var(--danger);
+  }
+
+  .empty-row td {
+    text-align: center;
+    color: #64748b;
+    padding: 20px 12px;
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.35);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+  }
+
+  .modal-overlay.active {
+    display: flex;
+  }
+
+  .modal-box {
+    width: 100%;
+    max-width: 460px;
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14);
+    overflow: hidden;
+    animation: popupFade 0.2s ease;
+  }
+
+  @keyframes popupFade {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 18px 10px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .modal-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #111827;
+  }
+
+  .modal-close {
+    background: transparent;
+    border: none;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    color: #111827;
+  }
+
+  .modal-body {
+    padding: 14px 18px 18px;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+
+  .product-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .product-form input,
+  .product-form select {
+    width: 100%;
+    height: 42px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    padding: 0 12px;
+    font-size: 14px;
+    outline: none;
+    background: #fff;
+    color: #111827;
+    box-sizing: border-box;
+  }
+
+  .product-form input:focus,
+  .product-form select:focus {
+    border-color: #10b981;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.12);
+  }
+
+  .form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .btn-cancel,
+  .btn-submit {
+    height: 42px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+  }
+
+  .btn-cancel {
+    background: #fff;
+    border: 1px solid #d1d5db;
+    color: #111827;
+  }
+
+  .btn-submit {
+    background: #14915c;
+    color: #fff;
+  }
+
+  .btn-submit:hover {
+    background: #117a4e;
+  }
+
+  .field-errors {
+    color: #dc2626;
+    font-size: 12px;
+    margin-top: 4px;
+    padding-left: 2px;
+  }
+
+  .non-field-errors {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+
+  .variant-section {
+    border-top: 1px solid #e5e7eb;
+    padding-top: 14px;
+    margin-top: 4px;
+  }
+
+  .variant-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .variant-header h4 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #111827;
+  }
+
+  .variant-header p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #6b7280;
+  }
+
+  .variant-add-btn {
+    border: 1px solid #d1d5db;
+    background: #fff;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .variant-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 34px;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+
+  .variant-row input {
+    height: 38px;
+    font-size: 13px;
+    padding: 0 10px;
+  }
+
+  .variant-delete-btn {
+    width: 34px;
+    height: 34px;
+    border: none;
+    background: transparent;
+    color: #ef4444;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  @media (max-width: 1000px) {
+    .app {
+      grid-template-columns: 1fr;
+    }
+
+    .main {
+      padding: 20px;
+    }
+
+    .topbar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .add-btn {
+      align-self: flex-start;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      min-width: 900px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .form-row-2,
+    .modal-actions {
+      grid-template-columns: 1fr;
+    }
+
+    .modal-box {
+      max-width: 100%;
+    }
+
+    .variant-row {
+      grid-template-columns: 1fr;
+    }
+
+    .variant-delete-btn {
+      width: 100%;
+      height: 38px;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+    }
+
+    .variant-header {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>
+
+<div class="topbar">
+  <div class="page-title">
+    <h2>Products</h2>
+    <p>Manage your mart's inventory ({{ products|length }} products)</p>
+  </div>
+  <div class="add-btn-wrapper">
+    <button type="button" class="add-btn" id="openProductModal">＋ Add Product</button>
+  </div>
+</div>
+
+<div class="search-bar">
+  <span>🔍</span>
+  <input type="text" placeholder="Search products..." />
+</div>
+
+<section class="table-card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Category</th>
+          <th>Price</th>
+          <th>Stock</th>
+          <th>Variants</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for product in products %}
+        <tr>
+          <td class="name">{{ product.name }}</td>
+
+          <td>
+            <span class="badge">
+              {% if product.category %}
+                {{ product.category.name }}
+              {% else %}
+                No Category
+              {% endif %}
+            </span>
+          </td>
+
+          <td>NRS {{ product.price|floatformat:2 }}</td>
+          <td>{{ product.stock }} {{ product.unit }}</td>
+
+          <td class="variants">
+            {% for variant in product.variants.all %}
+              <span class="badge">
+                {{ variant.label }}
+              </span>
+            {% empty %}
+              <span class="badge">No variants</span>
+            {% endfor %}
+          </td>
+
+          <td>
+            <div class="actions">
+              <button
+                class="action-edit"
+                type="button"
+                onclick='openEditModal(
+                  "{{ product.id }}",
+                  "{{ product.name|escapejs }}",
+                  "{% if product.category %}{{ product.category.id }}{% endif %}",
+                  "{{ product.price }}",
+                  "{{ product.stock }}",
+                  "{{ product.unit|escapejs }}",
+                  [
+                    {% for variant in product.variants.all %}
+                    {
+                      id: "{{ variant.id }}",
+                      label: "{{ variant.label|escapejs }}",
+                      price: "{{ variant.price }}"
+                    }{% if not forloop.last %},{% endif %}
+                    {% endfor %}
+                  ]
+                )'
+              >
+                <i class="fa-solid fa-pen"></i>
+              </button>
+
+              <form
+                method="POST"
+                action="{% url 'delete_product' product.id %}"
+                style="display:inline;"
+                onsubmit="return confirm('Are you sure you want to delete {{ product.name|escapejs }}?')"
+              >
+                {% csrf_token %}
+                <button class="action-delete" type="submit">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr class="empty-row">
+          <td colspan="6">No products found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ADD PRODUCT MODAL -->
+<div class="modal-overlay {% if open_modal %}active{% endif %}" id="productModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Add Product</h3>
+      <button type="button" class="modal-close" id="closeProductModal">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <form method="POST" action="{% url 'add_product' %}" class="product-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="non-field-errors">
+          {{ form.non_field_errors }}
+        </div>
+        {% endif %}
+
+        <div>
+          {{ form.name }}
+          {% if form.name.errors %}
+          <div class="field-errors">{{ form.name.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div>
+          {{ form.category }}
+          {% if form.category.errors %}
+          <div class="field-errors">{{ form.category.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div>
+          {{ form.unit }}
+          {% if form.unit.errors %}
+          <div class="field-errors">{{ form.unit.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-row-2">
+          <div>
+            {{ form.price }}
+            {% if form.price.errors %}
+            <div class="field-errors">{{ form.price.errors }}</div>
+            {% endif %}
+          </div>
+
+          <div>
+            {{ form.stock }}
+            {% if form.stock.errors %}
+            <div class="field-errors">{{ form.stock.errors }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="variant-section">
+          <div class="variant-header">
+            <div>
+              <h4>Sizes / Variants</h4>
+              <p>Optional — only label and price, stock stays in product</p>
+            </div>
+            <button type="button" class="variant-add-btn" onclick="addVariantRow('variantRows', 'variant')">＋ Add</button>
+          </div>
+
+          <div id="variantRows">
+            <div class="variant-row">
+              <input type="text" name="variant_label[]" placeholder="Label (e.g. 5kg)">
+              <input type="number" step="0.01" name="variant_price[]" placeholder="Price">
+              <button type="button" class="variant-delete-btn" onclick="removeVariantRow(this)">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" id="cancelProductModal">Cancel</button>
+          <button type="submit" class="btn-submit">Add Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT PRODUCT MODAL -->
+<div class="modal-overlay" id="editProductModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Edit Product</h3>
+      <button type="button" class="modal-close" id="closeEditProductModal">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <form method="POST" id="editProductForm" class="product-form">
+        {% csrf_token %}
+
+        <div>
+          <input type="text" name="name" id="edit_name" placeholder="Product name" required>
+        </div>
+
+        <div>
+          <select name="category" id="edit_category" required>
+            <option value="">Select category</option>
+            {% for category in form.category.field.queryset %}
+              <option value="{{ category.id }}">{{ category.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          {{ form.unit }}
+          {% if form.unit.errors %}
+          <div class="field-errors">{{ form.unit.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-row-2">
+          <div>
+            <input type="number" step="0.01" name="price" id="edit_price" placeholder="Price" required>
+          </div>
+
+          <div>
+            <input type="number" name="stock" id="edit_stock" placeholder="Stock" required>
+          </div>
+        </div>
+
+        <div class="variant-section">
+          <div class="variant-header">
+            <div>
+              <h4>Edit Variants</h4>
+              <p>Add, remove, or change product variants</p>
+            </div>
+            <button type="button" class="variant-add-btn" onclick="addVariantRow('editVariantRows', 'edit')">＋ Add</button>
+          </div>
+
+          <div id="editVariantRows"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" id="cancelEditProductModal">Cancel</button>
+          <button type="submit" class="btn-submit">Update Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  const productModal = document.getElementById('productModal');
+  const openProductModal = document.getElementById('openProductModal');
+  const closeProductModal = document.getElementById('closeProductModal');
+  const cancelProductModal = document.getElementById('cancelProductModal');
+
+  function openModal() {
+    productModal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    productModal.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  openProductModal.addEventListener('click', openModal);
+  closeProductModal.addEventListener('click', closeModal);
+  cancelProductModal.addEventListener('click', closeModal);
+
+  productModal.addEventListener('click', function (e) {
+    if (e.target === productModal) {
+      closeModal();
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && productModal.classList.contains('active')) {
+      closeModal();
+    }
+  });
+
+  {% if open_modal %}
+    document.body.style.overflow = 'hidden';
+  {% endif %}
+</script>
+
+<script>
+  function createVariantRowHtml(prefix, variant = {}) {
+    if (prefix === 'edit') {
+      return `
+        <div class="variant-row">
+          <input type="hidden" name="edit_variant_id[]" value="${variant.id || ''}">
+          <input type="text" name="edit_variant_label[]" placeholder="Label (e.g. 5kg)" value="${variant.label || ''}">
+          <input type="number" step="0.01" name="edit_variant_price[]" placeholder="Price" value="${variant.price || ''}">
+          <button type="button" class="variant-delete-btn" onclick="removeVariantRow(this)">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="variant-row">
+        <input type="text" name="variant_label[]" placeholder="Label (e.g. 5kg)" value="${variant.label || ''}">
+        <input type="number" step="0.01" name="variant_price[]" placeholder="Price" value="${variant.price || ''}">
+        <button type="button" class="variant-delete-btn" onclick="removeVariantRow(this)">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </div>
+    `;
+  }
+
+  function addVariantRow(containerId, prefix = 'variant') {
+    const container = document.getElementById(containerId);
+    const row = document.createElement('div');
+    row.innerHTML = createVariantRowHtml(prefix);
+    container.appendChild(row.firstElementChild);
+  }
+
+  function removeVariantRow(button) {
+    const row = button.closest('.variant-row');
+    if (row) row.remove();
+  }
+</script>
+
+<script>
+  const editProductModal = document.getElementById('editProductModal');
+  const editProductForm = document.getElementById('editProductForm');
+  const closeEditProductModal = document.getElementById('closeEditProductModal');
+  const cancelEditProductModal = document.getElementById('cancelEditProductModal');
+
+  const editBaseUrl = "{% url 'edit_product' 0 %}";
+
+  function openEditModal(id, name, category, price, stock, unit, variants) {
+    document.getElementById('edit_name').value = name || '';
+    document.getElementById('edit_category').value = category || '';
+    document.getElementById('edit_price').value = price || '';
+    document.getElementById('edit_stock').value = stock || '';
+    document.getElementById('id_unit').value = unit || '';
+
+    const variantContainer = document.getElementById('editVariantRows');
+    variantContainer.innerHTML = '';
+
+    if (Array.isArray(variants) && variants.length > 0) {
+      variants.forEach(function (variant) {
+        const row = document.createElement('div');
+        row.innerHTML = createVariantRowHtml('edit', variant);
+        variantContainer.appendChild(row.firstElementChild);
+      });
+    } else {
+      addVariantRow('editVariantRows', 'edit');
+    }
+
+    editProductForm.action = editBaseUrl.replace('0', id);
+    editProductModal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeEditModal() {
+    editProductModal.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  closeEditProductModal.addEventListener('click', closeEditModal);
+  cancelEditProductModal.addEventListener('click', closeEditModal);
+
+  editProductModal.addEventListener('click', function (e) {
+    if (e.target === editProductModal) {
+      closeEditModal();
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && editProductModal.classList.contains('active')) {
+      closeEditModal();
+    }
+  });
+</script>
+
+<script>
+  const searchInput = document.querySelector(".search-bar input");
+
+  searchInput.addEventListener("input", function () {
+    const value = this.value.toLowerCase().trim();
+    const rows = document.querySelectorAll("tbody tr");
+
+    rows.forEach(row => {
+      const name = row.querySelector(".name")?.textContent.toLowerCase().trim() || "";
+      const category = row.children[1]?.textContent.toLowerCase().trim() || "";
+
+      if (name.startsWith(value) || category.startsWith(value)) {
+        row.style.display = "";
+      } else {
+        row.style.display = "none";
+      }
+    });
+  });
+</script>
+{% endblock %}

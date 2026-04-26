@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="page-title">
+  <h2>Dashboard</h2>
+  <p>Overview of your mart's performance</p>
+</div>
+
+<section class="stats">
+  <div class="card stat-card">
+    <div>
+      <div class="label">Today's Revenue</div>
+      <div class="value">NRS {{ today_revenue|default:0|floatformat:2 }}</div>
+    </div>
+    <div class="stat-icon green">₹</div>
+  </div>
+
+  <div class="card stat-card">
+    <div>
+      <div class="label">Today's Sales</div>
+      <div class="value">{{ today_sales_count|default:0 }}</div>
+    </div>
+    <div class="stat-icon blue">▣</div>
+  </div>
+
+  <div class="card stat-card">
+    <div>
+      <div class="label">Total Revenue</div>
+      <div class="value">NRS {{ total_revenue|default:0|floatformat:2 }}</div>
+    </div>
+    <div class="stat-icon green">↗</div>
+  </div>
+
+  <div class="card stat-card">
+    <div>
+      <div class="label">Total Products</div>
+      <div class="value">{{ total_products|default:0 }}</div>
+    </div>
+    <div class="stat-icon yellow">□</div>
+  </div>
+</section>
+
+<section class="card table-card">
+  <div class="table-title">Recent Sales</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Invoice</th>
+          <th>Date</th>
+          <th>Items</th>
+          <th>Payment</th>
+          <th style="text-align:right;">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sale in recent_sales %}
+        <tr>
+          <td class="invoice">{{ sale.invoice_number }}</td>
+          <td>{{ sale.created_at|date:"n/j/Y" }}</td>
+          <td>{{ sale.item_count|default:0 }}</td>
+          <td><span class="badge">{{ sale.payment_method }}</span></td>
+          <td class="amount" style="text-align:right;">NRS {{ sale.total|floatformat:2 }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5" style="text-align:center; color:#64748b;">No recent sales found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% endblock %}
